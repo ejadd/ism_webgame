@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Human Firewall</title>
+<meta name="claude:search" content="An interactive phishing awareness training game. Players spot red flags in a fake suspension email, sort an inbox, report the attack, respond to a compromised account and make legal and ethical calls about leaked customer data, earning points, badges and a final rank. Styled like a bright office mail app with cartoon coworkers. A security awareness branching scenario, similar to an escape room or choose-your-path quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="hud">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="#fff"/><path d="M10 16l4 4 8-9" stroke="#ff4f2e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>The Human Firewall</div>
+    <div class="stat">Score<b id="sScore">0</b></div>
+    <div class="stat">Security health<b id="sHp">100%</b><div class="meter"><i id="hpBar"></i></div></div>
+    <div class="stat">Badges<b id="sBadge">0 / 7</b></div>
+  </div>
+  <div class="steps" id="steps"></div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const app=document.getElementById('app');
+const LEVELS=['Inbox inspector','Raise the alarm','Account compromised','Data on the line','Debrief'];
+const COMPANY='Kapas Freight Sdn Bhd';
+
+// ---------- avatars ----------
+const face=(skin,hair,shirt,extra='')=>`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="${shirt}" opacity=".18"/><path d="M18 120c4-26 20-38 42-38s38 12 42 38z" fill="${shirt}"/><circle cx="60" cy="52" r="26" fill="${skin}"/>${hair}<circle cx="50" cy="54" r="3" fill="#1b1b2f"/><circle cx="70" cy="54" r="3" fill="#1b1b2f"/>${extra}</svg>`;
+const AV={
+  aiman:{n:'Aiman, Finance executive',svg:face('#c98d5f','<path d="M34 50c0-18 12-26 26-26s26 8 26 24c-6-8-16-10-26-10s-20 2-26 12z" fill="#222"/>','#2a9d8f','<path d="M51 66q9 5 18 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M80 40q6 4 4 12" stroke="#7ec8ff" stroke-width="3" fill="none"/>')},
+  mei:{n:'Mei Ling, Incident response lead',svg:face('#f1c9a0','<path d="M32 58c-2-24 12-36 28-36s30 12 28 36c-2-10-6-18-12-20-10 6-24 6-36 4-4 4-6 10-8 16z" fill="#1a1a2a"/><rect x="40" y="48" width="16" height="12" rx="4" fill="none" stroke="#1b1b2f" stroke-width="2.5"/><rect x="64" y="48" width="16" height="12" rx="4" fill="none" stroke="#1b1b2f" stroke-width="2.5"/><path d="M56 53h8" stroke="#1b1b2f" stroke-width="2.5"/>','#1838c4','<path d="M52 66h16" stroke="#1b1b2f" stroke-width="3" stroke-linecap="round"/>')},
+  rahman:{n:'Encik Rahman, Operations manager',svg:face('#a8754b','<path d="M36 44c4-14 14-20 24-20s20 6 24 20c-8-6-40-6-48 0z" fill="#3a3a3a"/><path d="M44 64q16 8 32 0v6q-16 8-32 0z" fill="#3a3a3a"/>','#7a3b2e','<path d="M44 44l12 4M76 44l-12 4" stroke="#1b1b2f" stroke-width="3" stroke-linecap="round"/>')},
+  danial:{n:'Danial, IT support',svg:face('#d9a679','<path d="M34 48c0-16 12-24 26-24 16 0 28 10 26 26-4-6-8-10-14-12l-6 6-6-6-6 6-6-6c-6 2-10 6-14 10z" fill="#5a3415"/>','#ff4f2e','<path d="M50 66q10 7 20 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/>')},
+  you:{n:'You',svg:face('#e0b088','<path d="M34 50c0-16 12-26 26-26s26 10 26 26c-4-4-10-12-26-12s-22 8-26 12z" fill="#2b1d14"/>','#1838c4','<path d="M50 66q10 6 20 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/>')}
+};
+
+// ---------- badges ----------
+const BADGES={
+  eagle:{n:'Eagle eye',d:'Found every phishing red flag with no wrong clicks',c:'#1838c4',i:'<circle cx="32" cy="32" r="10" fill="#fff"/><circle cx="32" cy="32" r="5" fill="#111633"/>'},
+  sorter:{n:'Inbox sorter',d:'Sorted the whole inbox correctly',c:'#2a9d8f',i:'<rect x="18" y="22" width="28" height="20" rx="3" fill="#fff"/><path d="M18 24l14 10 14-10" stroke="#2a9d8f" stroke-width="3" fill="none"/>'},
+  reporter:{n:'Alarm raiser',d:'Reported the phish the right way',c:'#ff4f2e',i:'<path d="M32 16l14 26H18z" fill="#fff"/><rect x="30" y="25" width="4" height="9" fill="#ff4f2e"/><rect x="30" y="36" width="4" height="4" fill="#ff4f2e"/>'},
+  responder:{n:'First responder',d:'Made the best call in every incident response round',c:'#b86e00',i:'<path d="M32 14l4 12h12l-10 8 4 12-10-8-10 8 4-12-10-8h12z" fill="#fff"/>'},
+  guardian:{n:'Data guardian',d:'Handled exposed personal data lawfully',c:'#5b3cc4',i:'<rect x="20" y="28" width="24" height="18" rx="3" fill="#fff"/><path d="M25 28v-5a7 7 0 0 1 14 0v5" stroke="#fff" stroke-width="4" fill="none"/>'},
+  compass:{n:'Ethics compass',d:'Never took an unethical or illegal shortcut',c:'#0b8a6b',i:'<circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="3"/><path d="M32 20l5 12-5 12-5-12z" fill="#fff"/>'},
+  firewall:{n:'Human firewall',d:'Finished with 85% of the maximum score',c:'#111633',i:'<path d="M32 14 18 19v9c0 9 6 15 14 18 8-3 14-9 14-18v-9z" fill="#fff"/>'}
+};
+const badgeSvg=k=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="${BADGES[k].c}"/>${BADGES[k].i}</svg>`;
+
+// ---------- state ----------
+let S;
+const reset=()=>{S={score:0,hp:100,level:0,badges:new Set(),log:[],relaxed:S?S.relaxed:false,max:0,flawless:{ir:true,data:true,ethics:true}}};
+reset();
+let timerId=null;
+const $=id=>document.getElementById(id);
+function hud(){
+  $('sScore').textContent=S.score;
+  $('sHp').textContent=S.hp+'%';$('hpBar').style.width=S.hp+'%';
+  $('sBadge').textContent=S.badges.size+' / 7';
+  $('steps').innerHTML=LEVELS.map((l,i)=>`<div class="${i<S.level?'done':i===S.level?'on':''}">${i+1}<span>. ${l}</span></div>`).join('');
+}
+function addPts(p,hp=0){S.score=Math.max(0,S.score+p);S.hp=Math.max(0,Math.min(100,S.hp+hp));hud()}
+let toastT;
+function award(k){
+  if(S.badges.has(k))return;S.badges.add(k);hud();
+  const t=$('toast');t.innerHTML=badgeSvg(k)+`<span>Badge earned: ${BADGES[k].n}</span>`;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800);
+}
+const top=()=>window.scrollTo({top:0,behavior:'smooth'});
+
+// ---------- start ----------
+function start(){
+  S.level=0;hud();
+  app.innerHTML=`<div class="hero">
+  <div>
+    <h1>One click can open the whole company.</h1>
+    <p class="lead">It is Monday morning at ${COMPANY}. An email says your account will be suspended unless you verify your password. Spot the phish, raise the alarm, contain the breach and protect your customers' data.</p>
+    <div class="row">
+      <button class="btn" id="go">Start shift</button>
+      <label class="toggle"><input type="checkbox" id="relax" ${S.relaxed?'checked':''}> Relaxed mode (no countdown timers)</label>
+    </div>
+    <p class="note">5 levels, about 10 minutes. Every choice earns or loses points and security health. ${COMPANY} and everyone in it are fictional.</p>
+  </div>
+  <div aria-hidden="true">${heroArt()}</div></div>`;
+  $('go').onclick=()=>{S.relaxed=$('relax').checked;levelIntro(0)};
+}
+function heroArt(){return `<svg viewBox="0 0 400 320">
+<rect x="20" y="30" width="360" height="250" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="3"/>
+<rect x="20" y="30" width="360" height="40" rx="18" fill="var(--band)"/><rect x="20" y="52" width="360" height="18" fill="var(--band)"/>
+<circle cx="44" cy="50" r="6" fill="#fff" opacity=".6"/><circle cx="64" cy="50" r="6" fill="#fff" opacity=".6"/><circle cx="84" cy="50" r="6" fill="#fff" opacity=".6"/>
+${[0,1,2,3].map(i=>`<rect x="40" y="${88+i*44}" width="320" height="34" rx="8" fill="var(--card)" stroke="${i===1?'#ff4f2e':'var(--line)'}" stroke-width="${i===1?3:2}"/><circle cx="60" cy="${105+i*44}" r="9" fill="${i===1?'#ff4f2e':'var(--line)'}"/><rect x="78" y="${98+i*44}" width="${i===1?170:130+i*20}" height="6" rx="3" fill="var(--ink)" opacity="${i===1?.9:.35}"/><rect x="78" y="${108+i*44}" width="${200-i*18}" height="5" rx="2.5" fill="var(--mute)" opacity=".35"/>`).join('')}
+<rect x="280" y="140" width="70" height="18" rx="9" fill="#ff4f2e"/>
+<text x="315" y="153" font-size="11" font-weight="800" fill="#fff" font-family="Archivo" text-anchor="middle" letter-spacing=".04em">URGENT!!</text>
+<g transform="translate(300 170)"><path d="M40 0 6 14v26c0 22 14 38 34 44 20-6 34-22 34-44V14z" fill="#1838c4" stroke="#fff" stroke-width="4"/><path d="M24 44l12 12 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g transform="translate(222 150)"><path d="M0 0l22 6-9 4 12 14-6 5-12-14-5 9z" fill="#111633" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>
+</svg>`}
+
+const INTROS=[
+ ['Level 1: Inbox inspector','A suspicious email has landed in every inbox. Find its red flags, then sort the rest of your inbox. Security awareness is your first layer of defence.'],
+ ['Level 2: Raise the alarm','You have spotted the phish. What you do next decides whether your colleagues are protected or left exposed.'],
+ ['Level 3: Account compromised','Aiman from Finance clicked the link and typed his password. You are now helping the incident response team. Act fast: every minute counts.'],
+ ['Level 4: Data on the line','The attacker opened a spreadsheet of customer personal data. Now the hardest calls are legal and ethical, not technical.'],
+ ['Level 5: Debrief','The incident is closed. Choose how to stop it from happening again, then see your results.']
+];
+function levelIntro(i){
+  S.level=i;hud();top();
+  app.innerHTML=`<div class="level-num">${i+1}</div><p class="tag">Level ${i+1} of 5</p><h2 class="level-title">${INTROS[i][0].split(': ')[1]}</h2><p class="lead">${INTROS[i][1]}${i===2&&!S.relaxed?' Each round has a countdown.':''}</p><button class="btn" id="go">Begin</button>`;
+  $('go').onclick=[huntEmail,()=>runScenes(L2,()=>levelIntro(2)),()=>runScenes(L3,()=>levelIntro(3)),()=>runScenes(L4,()=>levelIntro(4)),()=>runScenes(L5,end)][i];
+  $('go').focus();
+}
+
+// ---------- level 1a: hunt red flags ----------
+const FLAGS={
+  from:'Sender domain is fake: "kapasfreight-support.net" is not our real domain, kapasfreight.com.my.',
+  greet:'Generic greeting. IT knows your name and would use it.',
+  urgent:'False urgency and threat: "within 24 hours or your account will be suspended" is meant to rush you.',
+  pass:'Asks for your password. Real IT staff never ask you to confirm a password by email.',
+  link:'The link text looks official, but hovering shows it goes to kapas-freight.verify-login.co, a lookalike site.',
+  typo:'Spelling and grammar mistakes ("acount", "we has detected").'
+};
+const DECOYS={date:'The date and time are normal.',logo:'The company name alone proves nothing, but it is not a red flag by itself.',sign:'A footer with a phone number looks normal, though attackers can copy one.'};
+function huntEmail(){
+  top();
+  let found=new Set(),wrong=0;
+  app.innerHTML=`<h2>Find the red flags</h2><p class="lead">Click every suspicious part of this email. There are <b>6</b> red flags, and a wrong click costs points. Hover over (or tap) the button to see where it really goes.</p>
+  <div class="split"><div class="mail hunt">
+    <div class="mbar"><span></span><span></span><span></span>&nbsp;Inbox · 1 unread</div>
+    <div class="mhead"><div class="subj">⚠ Action required: <span class="hs" data-f="urgent">Your account will be suspended in 24 hours</span></div>
+    <div class="small muted">From: <span class="hs" data-f="from">IT Service Desk &lt;it-helpdesk@kapasfreight-support.net&gt;</span><br>To: all-staff@kapasfreight.com.my · <span class="hs" data-d="date">Mon, 8:02 AM</span></div></div>
+    <div class="mbody">
+      <p><span class="hs" data-f="greet">Dear Valued User,</span></p>
+      <p><span class="hs" data-f="typo">We has detected unusual activity on your email acount.</span> To protect your mailbox, <span class="hs" data-f="urgent">you must verify your account within 24 hours or it will be permanently suspended</span> and all emails deleted.</p>
+      <p><span class="hs" data-f="pass">Click below and confirm your username and current password</span> to keep access.</p>
+      <p><span class="hs vbtn" data-f="link" id="vlink" tabindex="0">Verify my account at portal.kapasfreight.com.my</span></p>
+      <p>Thank you for your cooperation,<br><span class="hs" data-d="logo">${COMPANY} IT Service Desk</span><br><span class="hs" data-d="sign">Tel: 03-7710 2200</span></p>
+    </div>
+    <div class="status" id="status">Status bar: hover over a link to preview it</div>
+  </div>
+  <div class="side"><div class="count"><span id="fc">0</span> / 6</div><div class="muted small">red flags found · <span id="wc">0</span> wrong clicks</div>
+  <ul class="flags" id="flist"></ul>
+  <button class="btn" id="done">I'm done</button></div></div>`;
+  const v=$('vlink');
+  const show=()=>$('status').textContent='https://kapas-freight.verify-login.co/m365/login.php?id=8812';
+  v.onmouseenter=show;v.onfocus=show;v.onmouseleave=()=>$('status').textContent='Status bar: hover over a link to preview it';
+  app.querySelectorAll('.hs').forEach(el=>{
+    const act=()=>{
+      if(el.classList.contains('hit')||el.classList.contains('miss'))return;
+      if(el.dataset.f){
+        if(el.dataset.f==='link')show();
+        const f=el.dataset.f;app.querySelectorAll(`[data-f="${f}"]`).forEach(x=>x.classList.add('hit'));
+        if(!found.has(f)){found.add(f);addPts(10);$('flist').insertAdjacentHTML('beforeend',`<li><b>Found.</b> ${FLAGS[f]}</li>`)}
+      }else{el.classList.add('miss');wrong++;addPts(-5);$('flist').insertAdjacentHTML('beforeend',`<li class="muted">Not a red flag: ${DECOYS[el.dataset.d]}</li>`)}
+      $('fc').textContent=found.size;$('wc').textContent=wrong;
+      if(found.size===6)$('done').textContent='All found: continue';
+    };
+    el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
+    if(!el.hasAttribute('tabindex'))el.tabIndex=0;
+  });
+  S.max+=60;
+  $('done').onclick=()=>{
+    const missed=Object.keys(FLAGS).filter(f=>!found.has(f));
+    S.log.push({lv:1,q:'Spot the red flags in the phishing email',a:`${found.size} of 6 found, ${wrong} wrong clicks`,v:found.size===6?'best':found.size>=4?'ok':'bad'});
+    if(found.size===6&&wrong===0)award('eagle');
+    if(missed.length){
+      app.querySelectorAll('.hs[data-f]').forEach(x=>{if(!found.has(x.dataset.f))x.classList.add('hit')});
+      $('flist').insertAdjacentHTML('beforeend',missed.map(f=>`<li><b class="missed">Missed.</b> ${FLAGS[f]}</li>`).join(''));
+      $('done').textContent='Continue';$('done').onclick=sortInbox;
+    }else sortInbox();
+  };
+}
+
+// ---------- level 1b: sort inbox ----------
+const INBOX=[
+ {f:'HR Department <hr@kapasfreight.com.my>',s:'December payslip is ready',p:'Your payslip is available in the HR portal you normally use. We will never ask for your password by email.',ph:false,w:'Legit. It comes from our real domain, asks for nothing and points you to the portal you already use rather than a link.'},
+ {f:'PosLaju Delivery <noreply@poslaju-track-my.info>',s:'Parcel on hold: pay RM2.50 redelivery fee',p:'Your parcel could not be delivered. Pay the small fee within 12 hours using the link below or it will be returned.',ph:true,w:'Phishing. A lookalike courier domain, a tiny fee to collect your card details, and a deadline. Courier scams are very common in Malaysia.'},
+ {f:'Dato\' Azman (CEO) <ceo.kapasfreight@gmail.com>',s:'Quick favour, keep this confidential',p:'I am in a meeting. Buy 10 RM500 gift cards for a client and send me the codes. I will reimburse you today.',ph:true,w:'Phishing (business email compromise). A free Gmail address pretending to be the CEO, secrecy, urgency and gift cards. Verify by calling a known number.'},
+ {f:'IT Service Desk <servicedesk@kapasfreight.com.my>',s:'Planned maintenance on Saturday, 10 PM to 2 AM',p:'Email may be slow during this window. No action is needed from you.',ph:false,w:'Legit. Internal domain, informational only, and it asks you to do nothing.'},
+ {f:'Microsoft 365 <share@docs-0ffice365.com>',s:'Ahmad shared "Invoice_Q4.htm" with you',p:'Open the shared file and sign in with your work account to view it.',ph:true,w:'Phishing. "0ffice" uses a zero instead of the letter O, an .htm "invoice" is unusual, and it wants you to sign in.'}
+];
+function sortInbox(){
+  top();let done=0,right=0;
+  app.innerHTML=`<h2>Sort your inbox</h2><p class="lead">Five more emails arrived. Mark each one as phishing or legit.</p>
+  <div class="inbox">${INBOX.map((m,i)=>`<div class="itm" id="m${i}"><div class="from">${m.f.replace(/</g,'&lt;')}</div><div class="s">${m.s}</div><div class="p">${m.p}</div>
+  <div class="row"><button class="sm ph" data-i="${i}" data-a="1">Phishing</button><button class="sm lg" data-i="${i}" data-a="0">Legit</button></div></div>`).join('')}</div>
+  <div class="row mt-20"><button class="btn" id="next" disabled>Continue to level 2</button><span id="sum" class="muted"></span></div>`;
+  S.max+=50;
+  app.querySelectorAll('.sm').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,m=INBOX[i],ok=(b.dataset.a==='1')===m.ph,box=$('m'+i);
+    box.querySelectorAll('.sm').forEach(x=>x.disabled=true);
+    box.insertAdjacentHTML('beforeend',`<div class="why"><span class="${ok?'right':'wrong'}">${ok?'Correct.':'Not quite.'}</span> ${m.w}</div>`);
+    box.style.borderColor=ok?'var(--safe)':'var(--hot)';
+    done++;if(ok){right++;addPts(10)}else addPts(-5,-4);
+    if(done===INBOX.length){$('next').disabled=false;$('sum').textContent=`${right} of 5 correct`;
+      S.log.push({lv:1,q:'Sort the inbox into phishing and legit',a:`${right} of 5 correct`,v:right===5?'best':right>=3?'ok':'bad'});
+      if(right===5)award('sorter');}
+  });
+  $('next').onclick=()=>levelIntro(1);
+}
+
+// ---------- scene engine ----------
+// option: [text, verdict, points, health, feedback, concept]
+function runScenes(list,after){
+  let idx=0;
+  const step=()=>{if(idx>=list.length){after();return}scene(list[idx++],step)};
+  step();
+}
+function scene(sc,next){
+  top();clearInterval(timerId);
+  const a=AV[sc.who];
+  const timed=sc.time&&!S.relaxed;
+  S.max+=Math.max(...sc.o.map(o=>o[2]));
+  app.innerHTML=`<div class="scene"><div class="ava">${a.svg}</div><div>
+    ${sc.t0?`<p class="tag">${sc.t0}</p>`:''}
+    <div class="bubble"><div class="who">${a.n}</div>${sc.say}${sc.ev?`<div class="evidence">${sc.ev}</div>`:''}</div>
+    ${timed?`<div class="clock" id="clk">${sc.time}s to decide</div><div class="timer"><i id="tbar"></i></div>`:''}
+    <div class="opts">${sc.o.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${'ABCD'[i]}</span><span>${o[0]}</span></button>`).join('')}</div>
+    <div id="fbx"></div></div></div>`;
+  let answered=false;
+  const choose=i=>{
+    if(answered)return;answered=true;clearInterval(timerId);
+    const btns=[...app.querySelectorAll('.opt')];btns.forEach(b=>b.disabled=true);
+    const bi=sc.o.findIndex(o=>o[1]==='best');
+    let o,head;
+    if(i<0){o=['(No decision: time ran out)','bad',-5,-10,'Hesitating during an incident gives the attacker more time. Your incident response plan exists so you can act quickly.',sc.o[bi][5]];head='Time is up!'}
+    else{o=sc.o[i];btns[i].classList.add(o[1]);head={best:'Best choice',ok:'Partly right',bad:'Risky choice'}[o[1]]}
+    if(o[1]!=='best')btns[bi].classList.add('best');
+    addPts(o[2],o[3]);
+    if(o[1]!=='best'&&sc.flag)sc.flag.forEach(f=>S.flawless[f]=false);
+    if(o[1]==='bad'&&sc.eth)S.flawless.ethics=false;
+    S.log.push({lv:S.level+1,q:sc.q,a:o[0],v:o[1],best:sc.o[bi][0]});
+    if(sc.badge&&o[1]==='best')award(sc.badge);
+    $('fbx').innerHTML=`<div class="fb ${o[1]}"><h4 class="${o[1]}-t">${head} ${o[2]>0?'+':''}${o[2]} points</h4><div>${o[4]}</div>
+      ${o[1]!=='best'?`<div class="mt-8"><b>Better:</b> ${sc.o[bi][4]}</div>`:''}
+      <div class="con">${(o[5]||sc.o[bi][5]).split('|').map(c=>`<span class="tag">${c}</span>`).join('')}</div></div>
+      <div class="mt-16"><button class="btn" id="nx">Continue</button></div>`;
+    $('nx').focus({preventScroll:true});$('fbx').scrollIntoView({behavior:'smooth',block:'nearest'});
+    $('nx').onclick=()=>{if(sc.after)sc.after();next()};
+  };
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  if(timed){
+    let left=sc.time*10;const tot=left;
+    timerId=setInterval(()=>{left--;const bar=$('tbar'),c=$('clk');if(!bar){clearInterval(timerId);return}
+      bar.style.width=(left/tot*100)+'%';c.textContent=Math.ceil(left/10)+'s to decide';
+      if(left<=0)choose(-1)},100);
+  }
+}
+
+// ---------- level 2 ----------
+const L2=[
+ {who:'you',q:'Report the phishing email',badge:'reporter',t0:'8:05 AM',
+  say:'You are sure the "account suspension" email is phishing. Everyone in the company received it. What do you do?',
+  o:[
+   ['Forward it to the whole team with "DON\'T CLICK THIS!!"','ok',5,-5,'Well meant, but forwarding spreads the dangerous link further, and someone may click it from your message. It also skips the security team, who can block it for everyone.','SETA: awareness|Reporting procedure'],
+   ['Report it with the "Report Phishing" button (or send it as an attachment to security@kapasfreight.com.my), then delete it','best',20,0,'The security team can now block the sender and domain, purge the email from every inbox and warn staff properly. One fast report protects the whole company. That is what a human firewall does.','SETA: awareness|Incident detection|Report phishing'],
+   ['Reply to the sender and tell them you know it is a scam','bad',-10,-10,'Replying confirms your address is active and watched, so you will get more targeted attacks. It also does nothing to protect your colleagues.','Social engineering'],
+   ['Delete it and get on with your work','ok',0,-5,'You are safe, but nobody else is warned and the security team never learns of the attack. Unreported phishing is a missed detection opportunity.','Incident detection']
+  ]},
+ {who:'aiman',q:'Respond when a colleague admits clicking',eth:true,t0:'8:20 AM',
+  say:'"Psst... I clicked that email and typed my password, but the page just went blank. I don\'t want to get in trouble. Should I just keep quiet?"',
+  o:[
+   ['Tell him to change his password himself and not tell anyone','ok',0,-10,'Changing the password helps, but the attacker may already be logged in, may have set up email forwarding, or used the account to phish others. IT must investigate. Hiding it delays the response.','Incident reaction|Containment'],
+   ['Log into Aiman\'s account yourself to check what the attacker did','bad',-15,-10,'Using someone else\'s credentials is unauthorised access, even with good intentions. It can be an offence under the Computer Crimes Act 1997 (Section 3), and it contaminates the evidence.','Law: Computer Crimes Act 1997|Ethics'],
+   ['Keep quiet. It is his problem, not yours','bad',-15,-15,'Every minute of silence gives the attacker more time inside the network. Employees have a responsibility to report security incidents they know about.','Employee accountability'],
+   ['Reassure him it is OK to report, and go with him to the IT security team right now','best',20,0,'Fast reporting is the most important thing after a click. A no-blame reporting culture means people own up quickly instead of hiding mistakes, so the incident can be contained early.','Incident reporting|No-blame culture|SETA']
+  ]}
+];
+
+// ---------- level 3 ----------
+const L3=[
+ {who:'mei',q:'First action on the compromised account',time:20,flag:['ir'],t0:'8:31 AM · Detection',
+  say:'Thanks for reporting. Sign-in logs confirm Aiman\'s account is being used right now from an unknown overseas location. What do we do first?',
+  ev:'08:14 Sign-in OK · aiman@kapasfreight.com.my · IP 185.**.**.** · Location: unfamiliar country · New device<br>08:15 Sign-in OK · same IP · Mailbox accessed',
+  o:[
+   ['Shut down the email server for the whole company until we figure it out','ok',0,-10,'That stops the attacker, but it halts business for 600 staff when a targeted action would do. Containment should be proportionate.','Containment strategy|Business continuity'],
+   ['Watch quietly for a day to learn what the attacker wants','bad',-10,-15,'In a credential compromise, every hour of access means more data stolen and more phishing sent. Contain first and investigate in parallel.','Incident reaction'],
+   ['Reset Aiman\'s password, sign out all his active sessions and temporarily block sign-ins','best',20,0,'This contains the incident: it removes the attacker\'s access at once and only affects one account.','Containment|Incident response plan'],
+   ['Wipe and reinstall Aiman\'s laptop immediately','bad',-10,-10,'The password was stolen through a fake website, so the laptop is not where the attacker is. Wiping it also destroys possible evidence.','Evidence preservation']
+  ]},
+ {who:'mei',q:'Deal with what the attacker set up',time:20,flag:['ir'],t0:'8:40 AM · Analysis',
+  say:'Access is cut. But look what the attacker did while they were in:',
+  ev:'New inbox rule: "Forward any email containing invoice, payment or bank to rcv.acct77@gmail.com"<br>43 emails sent from Aiman\'s account to suppliers and staff, containing the same phishing link',
+  o:[
+   ['Delete the forwarding rule only. The sent emails are harmless now','ok',5,-10,'Removing the rule is right, but 43 phishing emails from a trusted internal sender are now the bigger risk. People trust emails from colleagues.','Containment'],
+   ['Remove the rule, pull back the 43 emails from every mailbox, block the phishing domain and warn suppliers','best',20,0,'You stop the data leak, cut off the second wave of phishing and protect partners outside the company. This is complete containment and eradication.','Eradication|Containment|Supply chain'],
+   ['Ask everyone in a group chat to ignore emails from Aiman','bad',-10,-5,'This names and shames Aiman and does not remove the emails. Suppliers outside the chat stay at risk.','Crisis communication|Privacy'],
+   ['Leave it for the weekly IT meeting on Friday','bad',-15,-15,'Invoices would keep flowing to the attacker all week. Response has to be immediate.','Incident reaction']
+  ]},
+ {who:'mei',q:'Preserve evidence',time:20,flag:['ir'],t0:'9:05 AM · Evidence',
+  say:'Management may want to involve the police later. What should we do with the logs and the phishing email?',
+  o:[
+   ['Delete every copy of the phishing email, including ours, so no one can click it','bad',-10,-5,'Purging it from users is right, but the security team must keep a copy. Without the original email and headers, the investigation and any prosecution lose key evidence.','Digital forensics'],
+   ['Export the sign-in logs, mailbox audit logs and the original email with headers, store them securely and record who handled them (chain of custody)','best',20,0,'Evidence must be identified, acquired and handled carefully so it holds up later. This follows the digital forensics process: identify, acquire, handle, analyse, report.','Digital forensics|Chain of custody'],
+   ['Take screenshots on your phone. That is good enough','ok',0,-5,'Screenshots help but can be questioned, and personal phones are not secure evidence storage. Original logs with a chain of custody are much stronger.','Evidence handling'],
+   ['Nothing. The attack is over, so the logs do not matter','bad',-15,-5,'Logs show what was accessed. Without them you cannot tell whether personal data was exposed, which matters a lot in the next level.','Incident documentation']
+  ]},
+ {who:'danial',q:'Recover the account safely',time:20,flag:['ir'],badge:null,t0:'10:30 AM · Recovery',
+  say:'Aiman needs his email back for month-end payments. How do we restore his account?',
+  o:[
+   ['Turn it back on with the old password so he does not have to learn a new one','bad',-15,-15,'The attacker knows the old password. They would walk straight back in.','Recovery'],
+   ['Give him a new password and turn it on. MFA is optional','ok',5,-5,'Better, but without multi-factor authentication the next phished password gives an attacker full access again.','Access control'],
+   ['Restore access with a new strong password and enforced MFA, confirm no rules or forwarding remain, and monitor his sign-ins for two weeks','best',20,0,'This restores the business function safely, closes the hole that let the attack work and watches for a return. Recovery should leave you stronger than before.','Incident recovery|MFA|Monitoring'],
+   ['Keep his account locked until the end of the month','ok',0,-10,'Safe, but Finance cannot pay suppliers. Recovery has to balance security with business continuity.','Business continuity']
+  ],after:()=>{if(S.flawless.ir)award('responder')}}
+];
+
+// ---------- level 4 ----------
+const L4=[
+ {who:'mei',q:'Decide if personal data was exposed',flag:['data'],t0:'11:00 AM · Impact',
+  say:'Bad news. The audit log shows the attacker opened and downloaded a customer file from Aiman\'s OneDrive before we contained them.',
+  ev:'08:22 FileDownloaded · Customer_Accounts_2026.xlsx · 3,200 rows<br>Columns: full name, MyKad number, phone, home address, outstanding balance',
+  o:[
+   ['Treat it as a personal data breach and escalate to the Data Protection Officer (DPO) right away','best',20,0,'Names, MyKad numbers and addresses are personal data under the PDPA 2010. The DPO coordinates the legal response, including the mandatory breach notification added by the 2024 amendment.','PDPA 2010 (amended 2024)|Data Protection Officer|Escalation'],
+   ['Assume the attacker did not really look at it, so it does not count','bad',-15,-15,'The log shows a download. Assuming the best without evidence is how organisations end up breaking notification laws.','Risk assessment'],
+   ['Open the file to check how sensitive it really is','ok',0,-5,'Assessing impact is right, but do it through the DPO and the logs rather than browsing customer records yourself. Access should be need-to-know.','Need-to-know'],
+   ['Email the file to your personal Gmail so you can review it at home tonight','bad',-20,-15,'That creates a second data breach. Personal data must never leave approved systems.','PDPA: security principle'],
+  ]},
+ {who:'rahman',q:'Manager asks you to keep the breach quiet',flag:['data'],eth:true,t0:'11:30 AM',
+  say:'"Look, the account is fixed. If we report this, customers will panic and we lose the big contract next month. Let\'s keep this between us, OK?"',
+  o:[
+   ['Agree. He is your boss and it is his decision','bad',-20,-20,'Hiding a breach does not make it go away. Since 1 June 2025 data controllers must notify the Personal Data Protection Commissioner. Concealing it risks heavy fines and far worse reputational damage when it comes out.','PDPA breach notification|Ethics'],
+   ['Post about the cover-up on social media so the public knows','bad',-15,-10,'Going public first can spread customers\' data further and skips proper internal channels. Escalate through the DPO, senior management or the whistleblowing policy first.','Professional conduct|Responsible disclosure'],
+   ['Politely refuse, explain the legal duty to notify, and escalate to the DPO and senior management','best',25,0,'Under the PDPA amendment, a data breach must be reported to the Commissioner within 72 hours, and affected people told without unnecessary delay if they are likely to be significantly harmed. Codes of conduct such as (ISC)² and ISACA put honesty and protecting the public ahead of an employer\'s convenience.','PDPA (Amendment) Act 2024|Codes of conduct|Ethics'],
+   ['Say nothing and quietly start looking for a new job','ok',0,-10,'You stay out of trouble, but customers stay unprotected and the organisation breaks the law. Staying silent is still a choice with consequences.','Ethics']
+  ]},
+ {who:'danial',q:'Colleague wants to snoop in the leaked file',flag:['data'],eth:true,t0:'12:15 PM',
+  say:'"Eh, before they lock that customer file, let\'s open it and see who\'s in there. I think my ex is a customer, haha."',
+  o:[
+   ['Peek quickly. It has already leaked anyway','bad',-15,-10,'Already leaked does not make it OK to view. Accessing personal data without a work need is unethical and breaks the PDPA\'s rules on use and disclosure.','Ethics: privacy'],
+   ['Refuse, remind him that access is need-to-know only, and that snooping goes against company policy and computer ethics','best',20,0,'"Thou shalt not snoop around in other people\'s computer files" is one of the Ten Commandments of Computer Ethics. Protecting people\'s data includes protecting it from curious insiders.','Ten Commandments of Computer Ethics|Need-to-know|Policy'],
+   ['Laugh it off and change the subject','ok',0,-5,'You did not join in, but he may open it anyway. Speaking up stops misconduct before it happens.','Employee accountability']
+  ]},
+ {who:'mei',q:'Tell affected customers',flag:['data'],t0:'Day 2',
+  say:'The DPO has notified the Commissioner. Now we must tell the 3,200 customers. What should the message say?',
+  o:[
+   ['"A minor technical issue occurred. No action is required."','bad',-15,-15,'Vague or misleading notices break trust and leave customers unable to protect themselves from scam calls using their data.','Crisis communication|Honesty'],
+   ['Explain clearly what happened, what data was exposed, what we have done, what they should watch for (scam calls, fake bank messages) and who to contact','best',20,0,'Honest, specific and helpful communication lets customers protect themselves and keeps trust. It also meets the purpose of the notification requirement.','Crisis communication|PDPA notification'],
+   ['Only tell customers who call in and ask','bad',-15,-10,'Most customers will never know they are at risk. Notification must reach the people affected.','PDPA notification'],
+   ['Wait until the investigation fully finishes in three months','ok',0,-10,'Accuracy matters, but customers are at risk now. Notify promptly and send updates as you learn more.','Timeliness']
+  ]},
+ {who:'danial',q:'Respond to the data being posted on a forum',flag:['data'],eth:true,t0:'Day 4',
+  say:'"I found our customer file posted on a hacker forum! I know some tricks. Let me hack into the forum and delete it."',
+  o:[
+   ['Go for it. It is for a good cause','bad',-20,-15,'"Hacking back" is unauthorised access under the Computer Crimes Act 1997, whatever the motive. It could also tip off criminals and destroy evidence.','Computer Crimes Act 1997|Ethics'],
+   ['Pay the attacker to take it down','bad',-15,-10,'There is no guarantee they delete it, and payment funds more crime and marks you as a paying target.','Ethics'],
+   ['Stop him. Preserve the evidence, report it to the police and to CyberSecurity Malaysia\'s Cyber999 service, and request a takedown through proper channels','best',20,0,'Legal channels protect you and keep evidence usable. Cyber999 helps organisations handle incidents, and police reports support prosecution.','Law enforcement|Cyber999|Legal response'],
+   ['Ignore it. The data is public now, so nothing can be done','ok',0,-10,'Takedowns and warnings to customers can still reduce harm. Doing nothing is not responsible data handling.','Responsible data handling']
+  ],after:()=>{if(S.flawless.data)award('guardian')}}
+];
+
+// ---------- level 5 ----------
+const L5=[
+ {who:'mei',q:'Prevent it happening again',t0:'Lessons learned',
+  say:'Management wants a plan so this never happens again. What do you recommend?',
+  o:[
+   ['Fire Aiman as an example to others','bad',-15,-10,'Punishing honest reporting teaches staff to hide their mistakes, so the next incident is found much later. The weakness was in training and controls, not one person.','No-blame culture|SETA'],
+   ['Roll out a SETA programme: regular phishing awareness training, simulated phishing tests, a one-click report button, and MFA for every account','best',25,0,'Security Education, Training and Awareness reduces human error, the main cause here. Simulations measure progress, easy reporting speeds up detection and MFA limits the damage when someone does click.','SETA programme|Awareness|Access control'],
+   ['Buy a better spam filter and call it done','ok',5,-5,'Filters help, but some phishing always gets through. Technology needs to be paired with trained people.','Defence in depth'],
+   ['Block all external email','bad',-10,-10,'The business depends on suppliers and customers. Controls must support the business, not stop it.','Risk treatment']
+  ]},
+ {who:'mei',q:'Update the incident response plan',t0:'Lessons learned',
+  say:'Last question. After every incident, what should we do with our incident response plan?',
+  o:[
+   ['Nothing. It worked well enough this time','ok',0,-5,'Even good responses have gaps. Skipping the review means repeating the same mistakes.','Contingency planning'],
+   ['Hold an after-action review, record what went well and badly, update the plan and rehearse it','best',20,0,'Contingency planning is a cycle: plan, test, respond, review, improve. The after-action review turns this incident into a better plan.','Contingency planning cycle|After-action review'],
+   ['Rewrite the whole plan from scratch','ok',5,-5,'Too much. Most of the plan worked. Targeted updates based on the review are faster and keep what is proven.','Plan maintenance']
+  ]}
+];
+
+// ---------- end ----------
+function end(){
+  S.level=5;hud();top();
+  const pct=Math.round(S.score/S.max*100);
+  if(pct>=85)award('firewall');
+  if(S.flawless.ethics)award('compass');
+  const rank=pct>=85?'Human Firewall':pct>=65?'Security Champion':pct>=40?'Cautious Clicker':'Phish Bait';
+  const msg={ 'Human Firewall':'You stopped the attack, contained the damage and did the right thing every time it mattered.','Security Champion':'Strong instincts. A few choices let the attacker linger or put data at risk.','Cautious Clicker':'You spotted some danger, but several decisions made the breach worse.','Phish Bait':'The attacker had a good day. Play again and read the feedback closely.'}[rank];
+  const vt={best:'<span class="right">Best</span>',ok:'<span class="partly">Partly right</span>',bad:'<span class="wrong">Risky</span>'};
+  app.innerHTML=`<p class="tag">Shift complete</p><h1 class="mt-10">Your rank: ${rank}</h1><p class="lead">${msg}</p>
+  <div class="big"><div><b>${S.score}</b>points of ${S.max}</div><div><b>${S.hp}%</b>security health left</div><div><b>${S.badges.size} / 7</b>badges earned</div><div><b>${S.log.filter(l=>l.v==='best').length} / ${S.log.length}</b>best decisions</div></div>
+  <h2>Badges</h2><div class="badges">${Object.keys(BADGES).map(k=>`<div class="badge ${S.badges.has(k)?'':'off'}">${badgeSvg(k)}<b>${BADGES[k].n}</b>${BADGES[k].d}</div>`).join('')}</div>
+  <h2>What you learned</h2><div class="lessons">
+   <div><h4>Spot it: security awareness</h4>Check the sender's real domain, hover before you click, and be suspicious of urgency, threats, generic greetings and any request for a password. Ongoing SETA training builds these habits.</div>
+   <div><h4>Report it fast</h4>Use the official reporting channel, not a forward to colleagues. Reporting after a click is never too late, and a no-blame culture makes people report sooner.</div>
+   <div><h4>Respond with the plan</h4>Follow the incident response plan: detect, contain (reset, revoke sessions), eradicate (remove rules, purge emails), recover (new password, MFA, monitoring), then review and improve.</div>
+   <div><h4>Keep the evidence</h4>Preserve original logs and emails with a chain of custody. Digital forensics follows identify, acquire, handle, analyse and report.</div>
+   <div><h4>Follow the law</h4>Under the PDPA (Amendment) Act 2024, personal data breaches go to the Commissioner within 72 hours, and affected people are told when harm is likely. Unauthorised access, even "hacking back", is an offence under the Computer Crimes Act 1997.</div>
+   <div><h4>Act ethically</h4>Do not cover up breaches, do not snoop on personal data and do not take illegal shortcuts. Professional codes of conduct put honesty and the public first.</div>
+  </div>
+  <h2>Your decisions</h2>
+  <table class="review stack"><thead><tr><th>Level</th><th>Challenge</th><th>Your choice</th><th>Result</th></tr></thead><tbody>
+  ${S.log.map(l=>`<tr><td>${l.lv}</td><td>${l.q}</td><td>${l.a}${l.v!=='best'&&l.best?`<div class="muted small mt-4">Best: ${l.best}</div>`:''}</td><td>${vt[l.v]}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="row"><button class="btn" id="again">Play again</button></div>
+  <h2 class="refs-heading">References</h2>
+  <ul class="refs">
+   <li>Whitman, M. E., &amp; Mattord, H. J. <i>Management of Information Security</i>. Cengage Learning. (SETA, contingency planning, law and ethics chapters.)</li>
+   <li>Personal Data Protection Act 2010 (Act 709) and Personal Data Protection (Amendment) Act 2024, Malaysia.</li>
+   <li>Personal Data Protection Commissioner Malaysia. <i>Guideline on Data Breach Notification</i> (2025).</li>
+   <li>Computer Crimes Act 1997 (Act 563), Malaysia.</li>
+   <li>Computer Ethics Institute. <i>Ten Commandments of Computer Ethics</i>.</li>
+   <li>CyberSecurity Malaysia. Cyber999 incident response service.</li>
+  </ul>
+  <p class="note">${COMPANY}, its staff and all emails in this game are fictional and made for training.</p>`;
+  $('again').onclick=()=>{reset();hud();start()};
+}
+
+hud();start();
+}
+</script>
+</body>
+</html>
