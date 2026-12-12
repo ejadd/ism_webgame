@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Human Firewall</title>
-<meta name="claude:search" content="An interactive phishing awareness training game. Players spot red flags in a fake suspension email, sort an inbox, report the attack, respond to a compromised account and make legal and ethical calls about leaked customer data, earning points, badges and a final rank. Styled like a Malaysian service counter: a black LED counter strip for score and health, and a numbered queue ticket for every decision. A security awareness branching scenario, similar to an escape room or choose-your-path quiz.">
+<meta name="claude:search" content="An interactive phishing awareness training game. Players spot red flags in a fake suspension email, sort an inbox, report the attack, respond to a compromised account and make legal and ethical calls about leaked customer data, earning points, badges and a final rank. Styled like a Malaysian service counter: a retro pixel-game counter display with dot-matrix scores, pixel-framed panels and a numbered queue ticket for every decision. A security awareness branching scenario, similar to an escape room or choose-your-path quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Doto:wght@900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400;500;600;700&family=Doto:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -159,17 +159,17 @@ function start(){
 }
 function heroArt(){
   const rows=[['HR Department','December payslip is ready'],['IT Service Desk','Your account will be suspended'],['Ops · Port Klang','Lorry to Penang, ETA 4:00 PM'],['PosLaju Delivery','Parcel on hold: pay RM2.50']];
-  return `<svg viewBox="0 0 400 320" font-family="Atkinson Hyperlegible, system-ui, sans-serif">
-<rect x="10" y="20" width="380" height="270" rx="8" fill="var(--slip)" stroke="var(--line)" stroke-width="1.5"/>
-<path d="M10 28a8 8 0 0 1 8-8h364a8 8 0 0 1 8 8v38H10z" fill="#2f3b4c"/>
-<g transform="translate(26 31)"><rect width="24" height="24" rx="5" fill="#fff"/><circle cx="8" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="16" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="12" cy="7" r="3.8" fill="#2f3b4c"/><path d="M4.5 15h15l-2.4 4.5H6.9z" fill="#2f3b4c" opacity=".7"/></g>
-<text x="60" y="48" font-size="14" font-weight="700" fill="#fff">Kapas Freight Mail</text>
+  return `<svg viewBox="0 0 400 320" font-family="Chakra Petch, system-ui, sans-serif">
+<rect x="10" y="20" width="380" height="270" fill="var(--slip)" stroke="var(--ink)" stroke-width="4"/>
+<rect x="10" y="20" width="380" height="46" fill="#2f3b4c"/><rect x="10" y="64" width="380" height="4" fill="var(--ink)"/><rect x="10" y="20" width="380" height="270" fill="none" stroke="var(--ink)" stroke-width="4"/>
+<g transform="translate(26 31)"><rect width="24" height="24" fill="#fff"/><circle cx="8" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="16" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="12" cy="7" r="3.8" fill="#2f3b4c"/><path d="M4.5 15h15l-2.4 4.5H6.9z" fill="#2f3b4c" opacity=".7"/></g>
+<text x="60" y="48" font-size="15" font-weight="600" font-family="Pixelify Sans, monospace" fill="#fff">Kapas Freight Mail</text>
 <text x="372" y="48" font-size="12" fill="#fff" opacity=".85" text-anchor="end">Inbox · 4 new</text>
-${rows.map((r,i)=>{const y=82+i*50,hot=i===1;return `<rect x="28" y="${y}" width="344" height="40" rx="4" fill="${hot?'color-mix(in srgb,#ff4a1c 8%,var(--slip))':'var(--slip)'}" stroke="${hot?'#ff4a1c':'var(--line)'}" stroke-width="${hot?2:1}"/>
+${rows.map((r,i)=>{const y=82+i*50,hot=i===1;return `<rect x="28" y="${y}" width="344" height="40" fill="${hot?'color-mix(in srgb,#ff4a1c 8%,var(--slip))':'var(--slip)'}" stroke="${hot?'#ff4a1c':'var(--line)'}" stroke-width="${hot?3:2}"/>
 <text x="44" y="${y+17}" font-size="12" font-weight="700" fill="var(--ink)">${r[0]}</text><text x="44" y="${y+32}" font-size="12" fill="var(--mute)">${r[1]}</text>`}).join('')}
-<rect x="300" y="140" width="62" height="20" rx="3" fill="#ff4a1c"/>
+<rect x="300" y="140" width="62" height="20" fill="#ff4a1c"/>
 <text x="331" y="154" font-size="10" font-weight="700" fill="#16181d" text-anchor="middle" letter-spacing=".08em">URGENT</text>
-<g transform="translate(236 150)"><path d="M0 0l22 6-9 4 12 14-6 5-12-14-5 9z" fill="var(--ink)" stroke="var(--slip)" stroke-width="2" stroke-linejoin="round"/></g>
+<g transform="translate(236 150)"><path d="M0 0v24h3v-3h3v3h3v6h3v3h3v-3h3v-3h-3v-6h9v-3h-3v-3h-3v-3h-3v-3h-3v-3h-3v-3h-3v-3h-3v-3z" fill="var(--ink)" stroke="var(--slip)" stroke-width="2"/></g>
 </svg>`}
 
 const INTROS=[
