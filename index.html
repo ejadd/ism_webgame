@@ -263,10 +263,12 @@ const INBOX=[
  {f:'IT Service Desk <servicedesk@kapasfreight.com.my>',s:'Planned maintenance on Saturday, 10 PM to 2 AM',p:'Email may be slow during this window. No action is needed from you.',ph:false,w:'Legit. Internal domain, informational only, and it asks you to do nothing.'},
  {f:'Microsoft 365 <share@docs-0ffice365.com>',s:'Ahmad shared "Invoice_Q4.htm" with you',p:'Open the shared file and sign in with your work account to view it.',ph:true,w:'Phishing. "0ffice" uses a zero instead of the letter O, an .htm "invoice" is unusual, and it wants you to sign in.'}
 ];
+// slashed zero so a 0 cannot pass for the letter O
+const sz=t=>t.replace(/0/g,'<span class="sz">0</span>');
 function sortInbox(){
   leave();top();save(['sort']);let done=0,right=0;
   app.innerHTML=`<h2>Sort your inbox</h2><p class="lead">Five more emails arrived. Mark each one as phishing or legit.</p>
-  <div class="mail">${appBar('Inbox · 5 new')}<div class="inbox">${INBOX.map((m,i)=>`<div class="itm" id="m${i}"><div class="from">${m.f.replace(/</g,'&lt;')}</div><div class="s">${m.s}</div><div class="p">${m.p}</div>
+  <div class="mail">${appBar('Inbox · 5 new')}<div class="inbox">${INBOX.map((m,i)=>`<div class="itm" id="m${i}"><div class="from">${sz(m.f.replace(/</g,'&lt;'))}</div><div class="s">${m.s}</div><div class="p">${m.p}</div>
   <div class="row" role="group" aria-label="${m.s.replace(/"/g,'&quot;')}"><button class="sm ph" type="button" data-i="${i}" data-a="1" aria-pressed="false">Phishing</button><button class="sm lg" type="button" data-i="${i}" data-a="0" aria-pressed="false">Legit</button></div></div>`).join('')}</div></div>
   <div class="row mt-20"><button class="btn" id="next" type="button" disabled>Continue to level 2</button><span id="sum" class="muted"></span></div>`;
   S.max+=50;
@@ -274,7 +276,7 @@ function sortInbox(){
     const i=+b.dataset.i,m=INBOX[i],ok=(b.dataset.a==='1')===m.ph,box=$('m'+i);
     box.querySelectorAll('.sm').forEach(x=>{x.disabled=true;x.classList.add(x===b?'chosen':'dim')});b.setAttribute('aria-pressed','true');
     const lead=ok?'Correct (+10 points).':'Not quite (−5 points, −4 health).';
-    box.insertAdjacentHTML('beforeend',`<div class="why"><span class="${ok?'right':'wrong'}">${lead}</span> ${m.w}</div>`);
+    box.insertAdjacentHTML('beforeend',`<div class="why"><span class="${ok?'right':'wrong'}">${lead}</span> ${sz(m.w)}</div>`);
     box.classList.add(ok?'good':'badr');announce(lead+' '+m.w);
     done++;if(ok){right++;addPts(10)}else addPts(-5,-4);
     if(done===INBOX.length){$('next').disabled=false;$('sum').textContent=`${right} of 5 correct`;

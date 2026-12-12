@@ -290,3 +290,7 @@ main#app{max-width:1200px;margin:0 auto;padding:48px clamp(20px,4vw,44px) 80px}
   *{transition:none!important;animation:none!important}
   .clock.low{text-decoration:underline}
 }
+
+/* slashed zero drawn over the body font, so a lookalike 0 never reads as O */
+.sz{position:relative;display:inline-block;line-height:1}
+.sz::after{content:"";position:absolute;left:50%;top:31%;height:44%;width:.07em;margin-left:-.035em;background:currentColor;transform:rotate(24deg)}
