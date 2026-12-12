@@ -117,8 +117,6 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 6px 24px rgba(10,20,80,.25);
 .stat{transition:transform .2s}.stat:hover{transform:translateY(-2px)}
 main#app{background:var(--card);border-radius:22px;box-shadow:0 18px 50px rgba(20,35,110,.12),0 2px 6px rgba(20,35,110,.06);margin:28px auto 48px;padding:34px clamp(18px,4vw,44px) 44px;width:calc(100% - 32px);border:1px solid var(--line)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-main#app>*{animation:rise .45s ease both}
-main#app>*:nth-child(2){animation-delay:.06s}main#app>*:nth-child(3){animation-delay:.12s}main#app>*:nth-child(4){animation-delay:.18s}
 h1,h2{letter-spacing:-.02em}
 .tag{background:color-mix(in srgb,var(--band) 10%,transparent);color:light-dark(#1838c4,#b7c5ff)}
 .btn{box-shadow:0 6px 0 #c4321a,0 10px 20px rgba(255,79,46,.3);transition:transform .12s,box-shadow .12s;border-radius:12px}
