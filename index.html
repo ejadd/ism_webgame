@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Human Firewall</title>
-<meta name="claude:search" content="An interactive phishing awareness training game. Players spot red flags in a fake suspension email, sort an inbox, report the attack, respond to a compromised account and make legal and ethical calls about leaked customer data, earning points, badges and a final rank. Styled like a bright office mail app with cartoon coworkers. A security awareness branching scenario, similar to an escape room or choose-your-path quiz.">
+<meta name="claude:search" content="An interactive phishing awareness training game. Players spot red flags in a fake suspension email, sort an inbox, report the attack, respond to a compromised account and make legal and ethical calls about leaked customer data, earning points, badges and a final rank. Styled like a Malaysian service counter: a black LED counter strip for score and health, and a numbered queue ticket for every decision. A security awareness branching scenario, similar to an escape room or choose-your-path quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Doto:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
   <div class="hud">
-    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="#fff"/><path d="M10 16l4 4 8-9" stroke="#1838c4" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>The Human Firewall</div>
+    <div class="brand">The Human Firewall<small>Kapas Freight Sdn Bhd</small></div>
     <div class="stat"><span>Score</span><b id="sScore">0</b></div>
-    <div class="stat"><span>Security health</span><b id="sHp">100%</b><div class="meter" aria-hidden="true"><i id="hpBar"></i></div></div>
+    <div class="stat hp"><span>Security health</span><b id="sHp">100%</b><div class="meter" aria-hidden="true"><i id="hpBar"></i></div></div>
     <div class="stat"><span>Badges</span><b id="sBadge">0 / 7</b></div>
     <div class="ctl">
       <button class="hbtn" id="tmr" type="button" aria-pressed="true">Timers: on</button>
@@ -36,16 +36,15 @@ const COMPANY='Kapas Freight Sdn Bhd';
 const TIME=35;
 
 // ---------- Kapas Freight mark (cotton boll on a freight hull) ----------
-const kapasMark=(s=22)=>`<svg class="kmark" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1838c4"/><circle cx="10.5" cy="14" r="5" fill="#fff"/><circle cx="21.5" cy="14" r="5" fill="#fff"/><circle cx="16" cy="9.5" r="5" fill="#fff"/><path d="M6 20h20l-3.2 6H9.2z" fill="#fff" opacity=".72"/></svg>`;
+const kapasMark=(s=22)=>`<svg class="kmark" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff"/><circle cx="10.5" cy="14" r="5" fill="#2f3b4c"/><circle cx="21.5" cy="14" r="5" fill="#2f3b4c"/><circle cx="16" cy="9.5" r="5" fill="#2f3b4c"/><path d="M6 20h20l-3.2 6H9.2z" fill="#2f3b4c" opacity=".72"/></svg>`;
 const appBar=right=>`<div class="mbar">${kapasMark()}<b>Kapas Freight Mail</b><span class="mright">${right}</span></div>`;
 
-// ---------- avatars ----------
-const face=(skin,hair,shirt,extra='')=>`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="${shirt}" opacity=".18"/><path d="M18 120c4-26 20-38 42-38s38 12 42 38z" fill="${shirt}"/><circle cx="60" cy="52" r="26" fill="${skin}"/>${hair}<circle cx="50" cy="54" r="3" fill="#1b1b2f"/><circle cx="70" cy="54" r="3" fill="#1b1b2f"/>${extra}</svg>`;
+// ---------- coworkers ----------
 const AV={
-  aiman:{n:'Aiman, Finance executive',svg:face('#c98d5f','<path d="M34 50c0-18 12-26 26-26s26 8 26 24c-6-8-16-10-26-10s-20 2-26 12z" fill="#222"/>','#2a9d8f','<path d="M51 66q9 5 18 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M80 40q6 4 4 12" stroke="#7ec8ff" stroke-width="3" fill="none"/>')},
-  mei:{n:'Mei Ling, Incident response lead',svg:face('#f1c9a0','<path d="M32 58c-2-24 12-36 28-36s30 12 28 36c-2-10-6-18-12-20-10 6-24 6-36 4-4 4-6 10-8 16z" fill="#1a1a2a"/><rect x="40" y="48" width="16" height="12" rx="4" fill="none" stroke="#1b1b2f" stroke-width="2.5"/><rect x="64" y="48" width="16" height="12" rx="4" fill="none" stroke="#1b1b2f" stroke-width="2.5"/><path d="M56 53h8" stroke="#1b1b2f" stroke-width="2.5"/>','#1838c4','<path d="M52 66h16" stroke="#1b1b2f" stroke-width="3" stroke-linecap="round"/>')},
-  rahman:{n:'Encik Rahman, Operations manager',svg:face('#a8754b','<path d="M36 44c4-14 14-20 24-20s20 6 24 20c-8-6-40-6-48 0z" fill="#3a3a3a"/><path d="M44 64q16 8 32 0v6q-16 8-32 0z" fill="#3a3a3a"/>','#7a3b2e','<path d="M44 44l12 4M76 44l-12 4" stroke="#1b1b2f" stroke-width="3" stroke-linecap="round"/>')},
-  danial:{n:'Danial, IT support',svg:face('#d9a679','<path d="M34 48c0-16 12-24 26-24 16 0 28 10 26 26-4-6-8-10-14-12l-6 6-6-6-6 6-6-6c-6 2-10 6-14 10z" fill="#5a3415"/>','#ff4f2e','<path d="M50 66q10 7 20 0" stroke="#1b1b2f" stroke-width="3" fill="none" stroke-linecap="round"/>')}
+  aiman:{n:'Aiman',r:'Finance executive',i:'A'},
+  mei:{n:'Mei Ling',r:'Incident response lead',i:'ML'},
+  rahman:{n:'Encik Rahman',r:'Operations manager',i:'ER'},
+  danial:{n:'Danial',r:'IT support',i:'D'}
 };
 
 // ---------- badges ----------
@@ -99,6 +98,13 @@ function enter(sel){const h=app.querySelector(sel||'h1,h2');if(h){h.tabIndex=-1;
 // shift clock times by 45 minutes when the incident was reported late
 const shift=t=>!late()?t:t.replace(/(\d{1,2}):(\d{2}) (AM|PM)/,(m,h,mm,ap)=>{let x=((+h%12)+(ap==='PM'?12:0))*60+(+mm)+45;let H=Math.floor(x/60)%24;const M=x%60,a=H>=12?'PM':'AM';H=H%12||12;return `${H}:${String(M).padStart(2,'0')} ${a}`});
 const val=v=>typeof v==='function'?v():v;
+// every decision is issued a numbered queue ticket
+const no=n=>'No. '+String(n).padStart(4,'0');
+const VLABEL={best:['right','Best'],ok:['partly','Partly right'],bad:['wrong','Risky']};
+function rail(){
+  const L=S.log;if(!L.length)return '';
+  return `<aside class="rail" aria-label="Your tickets"><h3>Your tickets</h3><ol>${L.slice(-5).reverse().map((l,k)=>{const v=VLABEL[l.v];return `<li class="tk"><b class="no">${no(L.length-k)}</b><span class="q">${l.q}</span><span class="v ${v[0]}">${v[1]}</span></li>`}).join('')}</ol></aside>`;
+}
 
 // ---------- header controls ----------
 $('tmr').onclick=()=>{
@@ -153,17 +159,17 @@ function start(){
 }
 function heroArt(){
   const rows=[['HR Department','December payslip is ready'],['IT Service Desk','Your account will be suspended'],['Ops · Port Klang','Lorry to Penang, ETA 4:00 PM'],['PosLaju Delivery','Parcel on hold: pay RM2.50']];
-  return `<svg viewBox="0 0 400 320" font-family="Archivo, system-ui, sans-serif">
-<rect x="10" y="20" width="380" height="270" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
-<path d="M10 38a18 18 0 0 1 18-18h344a18 18 0 0 1 18 18v28H10z" fill="#1838c4"/>
-<g transform="translate(26 31)"><rect width="24" height="24" rx="6" fill="#fff"/><circle cx="8" cy="10.5" r="3.8" fill="#1838c4"/><circle cx="16" cy="10.5" r="3.8" fill="#1838c4"/><circle cx="12" cy="7" r="3.8" fill="#1838c4"/><path d="M4.5 15h15l-2.4 4.5H6.9z" fill="#1838c4" opacity=".7"/></g>
-<text x="60" y="48" font-size="14" font-weight="800" fill="#fff">Kapas Freight Mail</text>
+  return `<svg viewBox="0 0 400 320" font-family="Atkinson Hyperlegible, system-ui, sans-serif">
+<rect x="10" y="20" width="380" height="270" rx="8" fill="var(--slip)" stroke="var(--line)" stroke-width="1.5"/>
+<path d="M10 28a8 8 0 0 1 8-8h364a8 8 0 0 1 8 8v38H10z" fill="#2f3b4c"/>
+<g transform="translate(26 31)"><rect width="24" height="24" rx="5" fill="#fff"/><circle cx="8" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="16" cy="10.5" r="3.8" fill="#2f3b4c"/><circle cx="12" cy="7" r="3.8" fill="#2f3b4c"/><path d="M4.5 15h15l-2.4 4.5H6.9z" fill="#2f3b4c" opacity=".7"/></g>
+<text x="60" y="48" font-size="14" font-weight="700" fill="#fff">Kapas Freight Mail</text>
 <text x="372" y="48" font-size="12" fill="#fff" opacity=".85" text-anchor="end">Inbox · 4 new</text>
-${rows.map((r,i)=>{const y=82+i*50,hot=i===1;return `<rect x="28" y="${y}" width="344" height="40" rx="9" fill="var(--card)" stroke="${hot?'#ff4f2e':'var(--line)'}" stroke-width="${hot?2.5:1.5}"/>
-<text x="44" y="${y+17}" font-size="12" font-weight="800" fill="var(--ink)">${r[0]}</text><text x="44" y="${y+32}" font-size="12" fill="var(--mute)">${r[1]}</text>`}).join('')}
-<rect x="300" y="140" width="62" height="20" rx="10" fill="#ff4f2e"/>
-<text x="331" y="154" font-size="10" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing=".04em">URGENT</text>
-<g transform="translate(236 150)"><path d="M0 0l22 6-9 4 12 14-6 5-12-14-5 9z" fill="var(--ink)" stroke="var(--card)" stroke-width="2" stroke-linejoin="round"/></g>
+${rows.map((r,i)=>{const y=82+i*50,hot=i===1;return `<rect x="28" y="${y}" width="344" height="40" rx="4" fill="${hot?'color-mix(in srgb,#ff4a1c 8%,var(--slip))':'var(--slip)'}" stroke="${hot?'#ff4a1c':'var(--line)'}" stroke-width="${hot?2:1}"/>
+<text x="44" y="${y+17}" font-size="12" font-weight="700" fill="var(--ink)">${r[0]}</text><text x="44" y="${y+32}" font-size="12" fill="var(--mute)">${r[1]}</text>`}).join('')}
+<rect x="300" y="140" width="62" height="20" rx="3" fill="#ff4a1c"/>
+<text x="331" y="154" font-size="10" font-weight="700" fill="#16181d" text-anchor="middle" letter-spacing=".08em">URGENT</text>
+<g transform="translate(236 150)"><path d="M0 0l22 6-9 4 12 14-6 5-12-14-5 9z" fill="var(--ink)" stroke="var(--slip)" stroke-width="2" stroke-linejoin="round"/></g>
 </svg>`}
 
 const INTROS=[
@@ -176,7 +182,7 @@ const INTROS=[
 function levelIntro(i){
   leave();S.level=i;hud();top();save(['intro',i]);
   const timed=i===2&&!S.relaxed;
-  app.innerHTML=`<div class="intro"><h2 class="level-title">Level ${i+1}: ${INTROS[i][0]}</h2><p class="lead">${INTROS[i][1]}${timed?` Each round has a ${TIME}-second countdown that starts once the options are on screen.`:''}</p>
+  app.innerHTML=`<div class="intro"><div class="lvno" aria-hidden="true">0${i+1}</div><h2 class="level-title">Level ${i+1}: ${INTROS[i][0]}</h2><p class="lead">${INTROS[i][1]}${timed?` Each round has a ${TIME}-second countdown that starts once the options are on screen.`:''}</p>
   <div class="row"><button class="btn" id="go" type="button">Begin level ${i+1}</button>${timed?'<button class="btn alt" id="notimer" type="button">Turn off timers</button>':''}</div>
   ${i===1?'<p class="note">Tip: press A, B, C or D to choose an answer.</p>':''}</div>`;
   $('go').onclick=[huntEmail,()=>runScenes('L2'),()=>runScenes('L3'),()=>runScenes('L4'),()=>runScenes('L5')][i];
@@ -294,13 +300,16 @@ function scene(sc,next){
   const timed=sc.time&&!S.relaxed;
   S.max+=Math.max(...sc.o.map(o=>o[2]));
   const t0=sc.t0?shift(val(sc.t0)):'',say=val(sc.say),ev=val(sc.ev);
-  app.innerHTML=`<div class="scene${narr?' narr':''}">${narr?'':`<div class="ava">${a.svg}</div>`}<div>
+  const rl=rail();
+  app.innerHTML=`<div class="stage${rl?'':' solo'}"><div class="scene">
     <h2 class="sr">Level ${S.level+1}: ${sc.q}</h2>
-    ${t0?`<p class="tag">${t0}</p>`:''}
-    <div class="bubble">${narr?'':`<div class="who">${a.n}</div>`}${say}${ev?`<div class="evidence"><div class="ev-h">${sc.evh||'Evidence'}</div>${ev}</div>`:''}</div>
-    ${timed?`<div class="clock" id="clk">${sc.time} seconds to decide</div><div class="timer" aria-hidden="true"><i id="tbar"></i></div>`:''}
+    <p class="meta"><b class="no">${no(S.log.length+1)}</b>${t0?`<span>${t0}</span>`:''}</p>
+    ${narr?'':`<div class="who"><span class="ava" aria-hidden="true">${a.i}</span><p>${a.n}<small>${a.r}</small></p></div>`}
+    <div class="say">${say}</div>
+    ${ev?`<div class="evidence"><div class="ev-h">${sc.evh||'Evidence'}</div>${ev}</div>`:''}
+    ${timed?`<div class="clock" id="clk"><b>${sc.time}</b> seconds to decide</div><div class="timer" aria-hidden="true"><i id="tbar"></i></div>`:''}
     <div class="opts">${sc.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}"><span class="k" aria-hidden="true">${'ABCD'[i]}</span><span>${o[0]}</span></button>`).join('')}</div>
-    <div id="fbx"></div></div></div>`;
+    <div id="fbx"></div></div>${rl}</div>`;
   let answered=false;
   const choose=i=>{
     if(answered)return;answered=true;stopTimer();
@@ -339,7 +348,7 @@ function scene(sc,next){
       if(answered||S.relaxed||!$('tbar'))return;
       let left=sc.time*10;const tot=left;let said10=false,said5=false;
       timerId=setInterval(()=>{left--;const bar=$('tbar'),c=$('clk');if(!bar||!c){stopTimer();return}
-        bar.style.width=(left/tot*100)+'%';const s=Math.ceil(left/10);c.textContent=s+' seconds to decide';
+        bar.style.width=(left/tot*100)+'%';const s=Math.ceil(left/10);c.innerHTML='<b>'+s+'</b> seconds to decide';
         if(s<=10&&!said10){said10=true;announce('10 seconds left.')}
         if(s<=5&&!said5){said5=true;c.classList.add('low');announce('5 seconds left.')}
         if(left<=0)choose(-1)},100);
@@ -509,8 +518,8 @@ function end(){
   ${weak.length?`<h2>Your weakest calls</h2><div class="weak">${weak.map(l=>`<div><h3>${l.q}</h3><p class="small"><span class="${l.v==='bad'?'wrong':'partly'}">You chose:</span> ${l.a}</p><p class="small"><span class="right">Better:</span> ${l.best}. ${l.why}</p><div class="con">${l.tags.split('|').map(c=>`<span class="tag">${c}</span>`).join('')}</div></div>`).join('')}</div>`:`<h2>Your weakest calls</h2><p>None. You made the best call in every round.</p>`}
   <h2>Badges</h2><div class="badges">${Object.keys(BADGES).map(k=>{const on=S.badges.has(k);return `<div class="badge ${on?'':'off'}">${badgeSvg(k)}<b>${BADGES[k].n}</b><span class="sr">${on?'Earned':'Not earned'}:</span>${BADGES[k].d}</div>`}).join('')}</div>
   <h2>Your decisions</h2>
-  <table class="review stack"><thead><tr><th>Level</th><th>Challenge</th><th>Your choice</th><th>Result</th></tr></thead><tbody>
-  ${S.log.map(l=>`<tr><td>${l.lv}</td><td>${l.q}</td><td>${l.a}${l.v!=='best'&&l.best?`<div class="muted small mt-4">Best: ${l.best}</div>`:''}</td><td>${vt[l.v]}</td></tr>`).join('')}
+  <table class="review stack"><thead><tr><th>Ticket</th><th>Level</th><th>Challenge</th><th>Your choice</th><th>Result</th></tr></thead><tbody>
+  ${S.log.map((l,n)=>`<tr><td>${String(n+1).padStart(4,'0')}</td><td>${l.lv}</td><td>${l.q}</td><td>${l.a}${l.v!=='best'&&l.best?`<div class="muted small mt-4">Best: ${l.best}</div>`:''}</td><td>${vt[l.v]}</td></tr>`).join('')}
   </tbody></table>
   <h2>What you learned</h2><div class="lessons">
    <div><h3>Spot it: security awareness</h3>Check the sender's real domain, hover before you click, and be suspicious of urgency, threats, generic greetings and any request for a password. Ongoing SETA training builds these habits.</div>
