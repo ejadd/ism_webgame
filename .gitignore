@@ -1,3 +1,4 @@
-# Local, per-machine settings (keep out of the repo)
-.claude/settings.local.json
-.impeccable/config.local.json
+# Design tooling (local only, not part of the game)
+.claude/
+.impeccable/
+PRODUCT.md
