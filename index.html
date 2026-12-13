@@ -93,7 +93,7 @@ function award(k){
 const top=()=>window.scrollTo({top:0,behavior:'smooth'});
 function setKeys(fn){if(keyH)document.removeEventListener('keydown',keyH);keyH=fn;if(fn)document.addEventListener('keydown',fn)}
 function stopTimer(){clearInterval(timerId);timerId=null;if(curIO){curIO.disconnect();curIO=null}}
-function leave(){stopTimer();setKeys(null)}
+function leave(){stopTimer();setKeys(null);document.body.classList.remove('pre')}
 function enter(sel){const h=app.querySelector(sel||'h1,h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 // shift clock times by 45 minutes when the incident was reported late
 const shift=t=>!late()?t:t.replace(/(\d{1,2}):(\d{2}) (AM|PM)/,(m,h,mm,ap)=>{let x=((+h%12)+(ap==='PM'?12:0))*60+(+mm)+45;let H=Math.floor(x/60)%24;const M=x%60,a=H>=12?'PM':'AM';H=H%12||12;return `${H}:${String(M).padStart(2,'0')} ${a}`});
@@ -119,12 +119,12 @@ $('rst').onclick=()=>{
   const b=$('rst');
   if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Restart? Click again';clearTimeout(rstT);rstT=setTimeout(()=>{b.classList.remove('confirm');b.textContent='Restart'},4000);return}
   clearTimeout(rstT);b.classList.remove('confirm');b.textContent='Restart';
-  leave();clearSave();reset();hud();start();
+  leave();clearSave();reset();hud();start();enter('h1');
 };
 
 // ---------- start ----------
 function start(){
-  leave();S.level=0;hud();
+  leave();S.level=0;hud();document.body.classList.add('pre'); // stats stay hidden until the shift starts
   const saved=load();
   const resumable=saved&&saved.stage[0]!=='start';
   app.innerHTML=`<div class="hero">

@@ -59,6 +59,8 @@ header .hud :focus-visible{outline-color:var(--led-amber)}
 .stat span{font:500 12px/1.2 var(--head);letter-spacing:.1em;text-transform:uppercase;color:var(--led-label)}
 .stat b{font:900 36px/1.05 var(--dot);color:var(--led-red);letter-spacing:.03em;font-variant-numeric:tabular-nums;margin-top:2px;text-shadow:0 0 1px currentColor}
 .stat.hp b{color:var(--led-amber)}
+/* keep their space so the header never changes height when the shift starts */
+body.pre .stat,body.pre #rst{visibility:hidden}
 /* health as a row of pixel cells */
 .meter{height:8px;margin-top:6px;background:repeating-linear-gradient(to right,var(--led-line) 0 8px,transparent 8px 10px)}
 .meter i{display:block;height:100%;background:repeating-linear-gradient(to right,var(--led-amber) 0 8px,transparent 8px 10px);transition:width .5s steps(10)}
