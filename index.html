@@ -147,17 +147,20 @@ const SND=(()=>{
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
     src.connect(f);f.connect(g);g.connect(bus);src.start(t);src.stop(t+len+.02);
   }
-  // original 8-bar loop in A minor: Am F C G | Am F G E, eighth notes at 132 bpm
-  const _=null,LEAD=[
-    69,72,76,72,79,76,72,76, 65,69,72,69,77,72,69,72, 67,72,76,72,79,76,74,72, 67,71,74,71,79,74,71,74,
-    76,_,76,74,72,_,69,72, 77,_,77,76,74,_,72,74, 74,_,74,72,71,_,67,71, 68,71,76,71,80,76,71,68];
-  const ROOT=[45,41,48,43,45,41,43,40],STEP=60/132/2;
+  // original 8-bar tension loop in D minor: Dm Dm Bb A | Dm Dm Eb A, eighth notes at 112 bpm.
+  // A droning bass pulse, a heartbeat kick and a clock tick under a slow lead that creeps by
+  // half steps (A-Bb, D-Eb) and the flat-two Eb chord; ~ holds the previous lead note.
+  const _=null,H='~',LEAD=[
+    69,H,H,H,70,H,69,H, _,_,65,H,64,H,62,H, 70,H,H,H,69,H,65,H, 64,H,H,H,61,H,H,H,
+    74,H,H,H,75,H,74,H, _,_,72,H,69,H,H,H, 70,H,H,H,67,H,H,H, 73,H,H,H,70,H,69,H];
+  const ROOT=[38,38,34,33,38,38,39,33],STEP=60/112/2;
   function tick(){
     while(nextT<ctx.currentTime+.15){
-      const i=step%64,bar=Math.floor(i/8),r=ROOT[bar];
-      if(LEAD[i]!==null)note(musicBus,'pulse',hz(LEAD[i]),nextT,STEP*.9,.55);
-      note(musicBus,'triangle',hz(i%2?r+12:r),nextT,STEP*.95,.9);
-      if(i%2)hat(musicBus,nextT,.25,.04);
+      const i=step%64,b=i%8,r=ROOT[i>>3];
+      if(typeof LEAD[i]==='number'){let n=1;while(LEAD[(i+n)%64]===H)n++;note(musicBus,'pulse',hz(LEAD[i]),nextT,STEP*n*.95,.42)}
+      note(musicBus,'triangle',hz(b===7?r+12:r),nextT,STEP*.8,b%2?.65:.95);
+      if(b===0||b===1)note(musicBus,'triangle',b?110:150,nextT,.12,b?.7:1,40); // lub-dub heartbeat
+      if(b%2===0)hat(musicBus,nextT,.18,.03); // clock tick on the beat
       step++;nextT+=STEP;
     }
   }
