@@ -18,6 +18,8 @@
     <div class="stat hp"><span>Security health</span><b id="sHp">100%</b><div class="meter" aria-hidden="true"><i id="hpBar"></i></div></div>
     <div class="stat"><span>Badges</span><b id="sBadge">0 / 7</b></div>
     <div class="ctl">
+      <button class="hbtn" id="mus" type="button" aria-pressed="true">Music: on</button>
+      <button class="hbtn" id="snd" type="button" aria-pressed="true">Sound effects: on</button>
       <button class="hbtn" id="tmr" type="button" aria-pressed="true">Timers: on</button>
       <button class="hbtn" id="rst" type="button">Restart</button>
     </div>
@@ -80,7 +82,9 @@ function hud(){
   $('sHp').textContent=S.hp+'%';$('hpBar').style.width=S.hp+'%';
   $('sBadge').textContent=S.badges.size+' / 7';
   $('steps').innerHTML=LEVELS.map((l,i)=>`<li class="${i<S.level?'done':i===S.level?'on':''}"${i===S.level?' aria-current="step"':''}>${i+1}<span>. ${l}</span></li>`).join('');
-  const t=$('tmr');t.textContent='Timers: '+(S.relaxed?'off':'on');t.setAttribute('aria-pressed',String(!S.relaxed));
+  const t=$('tmr');t.innerHTML=clk(!S.relaxed)+`<span class="lbl">Timers: ${S.relaxed?'off':'on'}</span>`;
+  const mu=$('mus');mu.innerHTML=note(SND.music)+`<span class="lbl">Music: ${SND.music?'on':'off'}</span>`;mu.setAttribute('aria-pressed',String(SND.music));mu.title='Music: '+(SND.music?'on':'off');
+  const so=$('snd');so.innerHTML=spk(SND.sfx)+`<span class="lbl">Sound effects: ${SND.sfx?'on':'off'}</span>`;so.setAttribute('aria-pressed',String(SND.sfx));so.title='Sound effects: '+(SND.sfx?'on':'off');t.setAttribute('aria-pressed',String(!S.relaxed));t.title='Timers: '+(S.relaxed?'off':'on');
 }
 function addPts(p,hp=0){S.score=Math.max(0,S.score+p);S.hp=Math.max(0,Math.min(100,S.hp+hp));hud()}
 function announce(msg){const r=$('sr');r.textContent='';setTimeout(()=>r.textContent=msg,60)}
@@ -88,6 +92,7 @@ const tq=[];let tBusy=false;
 function nextToast(){const h=tq.shift(),t=$('toast');if(!h){tBusy=false;return}tBusy=true;t.innerHTML=h;t.classList.add('show');setTimeout(()=>{t.classList.remove('show');setTimeout(nextToast,450)},2600)}
 function award(k){
   if(S.badges.has(k))return;S.badges.add(k);hud();
+  setTimeout(()=>sfx('badge'),450);
   tq.push(badgeSvg(k)+`<span>Badge earned: ${BADGES[k].n}</span>`);if(!tBusy)nextToast();
 }
 const top=()=>window.scrollTo({top:0,behavior:'smooth'});
@@ -106,6 +111,89 @@ function rail(){
   return `<aside class="rail" aria-label="Your tickets"><h3>Your tickets</h3><ol>${L.slice(-5).reverse().map((l,k)=>{const v=VLABEL[l.v];return `<li class="tk"><b class="no">${no(L.length-k)}</b><span class="q">${l.q}</span><span class="v ${v[0]}">${v[1]}</span></li>`}).join('')}</ol></aside>`;
 }
 
+// ---------- sound: chiptune music and 8-bit effects, synthesised with Web Audio ----------
+const SND=(()=>{
+  let ctx=null,master,musicBus,sfxBus,pulse,noise,timer=null,step=0,nextT=0;
+  // music and sound effects are switched separately; an older single 'off' setting turns both off
+  let musicOn=true,sfxOn=true;
+  try{const old=localStorage.getItem('hf-sound')==='off';musicOn=(localStorage.getItem('hf-music')||(old?'off':'on'))!=='off';sfxOn=(localStorage.getItem('hf-sfx')||(old?'off':'on'))!=='off'}catch(e){}
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function init(){
+    if(ctx)return true;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    ctx=new AC();
+    master=ctx.createGain();master.gain.value=.55;master.connect(ctx.destination);
+    musicBus=ctx.createGain();musicBus.gain.value=.11;musicBus.connect(master);
+    sfxBus=ctx.createGain();sfxBus.gain.value=.32;sfxBus.connect(master);
+    // 25% pulse wave, the classic NES lead timbre
+    const N=32,re=new Float32Array(N),im=new Float32Array(N),d=.25;
+    for(let n=1;n<N;n++){re[n]=Math.sin(2*Math.PI*n*d)/(Math.PI*n);im[n]=(1-Math.cos(2*Math.PI*n*d))/(Math.PI*n)}
+    pulse=ctx.createPeriodicWave(re,im);
+    noise=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);
+    const ch=noise.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+    return true;
+  }
+  // one note: wave 'pulse' | 'square' | 'triangle' | 'sawtooth'
+  function note(bus,wave,f,t,dur,vol,slide){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    if(wave==='pulse')o.setPeriodicWave(pulse);else o.type=wave;
+    o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.02);
+  }
+  function hat(bus,t,vol,len){
+    const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noise;f.type='highpass';f.frequency.value=6000;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+    src.connect(f);f.connect(g);g.connect(bus);src.start(t);src.stop(t+len+.02);
+  }
+  // original 8-bar loop in A minor: Am F C G | Am F G E, eighth notes at 132 bpm
+  const _=null,LEAD=[
+    69,72,76,72,79,76,72,76, 65,69,72,69,77,72,69,72, 67,72,76,72,79,76,74,72, 67,71,74,71,79,74,71,74,
+    76,_,76,74,72,_,69,72, 77,_,77,76,74,_,72,74, 74,_,74,72,71,_,67,71, 68,71,76,71,80,76,71,68];
+  const ROOT=[45,41,48,43,45,41,43,40],STEP=60/132/2;
+  function tick(){
+    while(nextT<ctx.currentTime+.15){
+      const i=step%64,bar=Math.floor(i/8),r=ROOT[bar];
+      if(LEAD[i]!==null)note(musicBus,'pulse',hz(LEAD[i]),nextT,STEP*.9,.55);
+      note(musicBus,'triangle',hz(i%2?r+12:r),nextT,STEP*.95,.9);
+      if(i%2)hat(musicBus,nextT,.25,.04);
+      step++;nextT+=STEP;
+    }
+  }
+  function startMusic(){if(!musicOn||!init()||timer)return;ctx.resume();nextT=ctx.currentTime+.05;timer=setInterval(tick,25)}
+  function stopMusic(){clearInterval(timer);timer=null}
+  const FX={
+    blip:t=>note(sfxBus,'square',hz(84),t,.05,.35),
+    coin:t=>{note(sfxBus,'square',hz(83),t,.07,.4);note(sfxBus,'square',hz(88),t+.07,.22,.4)},
+    good:t=>[72,76,79,84].forEach((m,k)=>note(sfxBus,'pulse',hz(m),t+k*.07,.1,.5)),
+    ok:t=>{note(sfxBus,'pulse',hz(72),t,.1,.45);note(sfxBus,'pulse',hz(74),t+.12,.18,.45)},
+    bad:t=>note(sfxBus,'square',hz(52),t,.32,.45,hz(40)),
+    tick:t=>note(sfxBus,'square',hz(96),t,.03,.25),
+    timeup:t=>[67,63,60,55].forEach((m,k)=>note(sfxBus,'square',hz(m),t+k*.12,.14,.45)),
+    level:t=>[60,64,67,72,67,72].forEach((m,k)=>note(sfxBus,'pulse',hz(m),t+k*.08,.1,.45)),
+    badge:t=>{[76,79,84,88].forEach((m,k)=>note(sfxBus,'pulse',hz(m),t+k*.09,.12,.45));note(sfxBus,'pulse',hz(91),t+.36,.4,.45)},
+    win:t=>{[60,64,67,72,76,79].forEach((m,k)=>note(sfxBus,'pulse',hz(m),t+k*.1,.12,.5));note(sfxBus,'pulse',hz(84),t+.6,.6,.5);note(sfxBus,'triangle',hz(48),t+.6,.6,.8)},
+    lose:t=>{[64,63,62].forEach((m,k)=>note(sfxBus,'square',hz(m),t+k*.25,.22,.4));note(sfxBus,'square',hz(61),t+.75,.7,.4,hz(55))}
+  };
+  function fx(name){if(!sfxOn||!init())return;ctx.resume();FX[name](ctx.currentTime+.01)}
+  const keep=(k,v)=>{try{localStorage.setItem(k,v?'on':'off')}catch(e){}};
+  function setMusic(v){musicOn=v;keep('hf-music',v);if(v)startMusic();else stopMusic()}
+  function setSfx(v){sfxOn=v;keep('hf-sfx',v);if(v)fx('blip')}
+  // browsers only allow audio after a user gesture, so the music starts on the first click or key press
+  const first=()=>{removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);startMusic()};
+  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+  // a short blip on every main button
+  document.addEventListener('click',e=>{if(e.target.closest('.btn,.hbtn:not(#snd):not(#mus)'))fx('blip')});
+  return {fx,setMusic,setSfx,get music(){return musicOn},get sfx(){return sfxOn}};
+})();
+const sfx=n=>SND.fx(n);
+// pixel icons for the header toggles, drawn on a 10x10 grid (each cell is 2px)
+const ico=(d,cls)=>`<svg class="ico ${cls}" viewBox="0 0 10 10" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="${d}"/></svg>`;
+const spk=v=>ico('M0 3h2v4H0zM2 2h1v6H2zM3 1h1v8H3z'+(v?'M5 4h1v2H5zM7 2h1v6H7zM9 0h1v10H9z':'M6 3h1v1H6zM9 3h1v1H9zM7 4h2v2H7zM6 6h1v1H6zM9 6h1v1H9z'),'spk');
+const note=v=>ico('M4 0h5v2H4zM8 2h1v2H8zM4 2h1v5H4zM1 6h3v3H1z'+(v?'':'M6 5h1v1H6zM9 5h1v1H9zM7 6h2v2H7zM6 8h1v1H6zM9 8h1v1H9z'),'mus');
+const clk=v=>ico('M2 0h6v1H2zM1 1h1v1H1zM8 1h1v1H8zM0 2h1v6H0zM9 2h1v6H9zM1 8h1v1H1zM8 8h1v1H8zM2 9h6v1H2z'+(v?'M4 2h1v4H4zM5 5h2v1H5z':'M2 2h1v1H2zM7 2h1v1H7zM3 3h1v1H3zM6 3h1v1H6zM4 4h2v2H4zM3 6h1v1H3zM6 6h1v1H6zM2 7h1v1H2zM7 7h1v1H7z'),'clk');
+
 // ---------- header controls ----------
 $('tmr').onclick=()=>{
   S.relaxed=!S.relaxed;hud();
@@ -114,6 +202,8 @@ $('tmr').onclick=()=>{
   if(S.relaxed&&$('clk')){stopTimer();$('clk').remove();app.querySelector('.timer')?.remove();announce('Timers off. Take as long as you need.')}
   else announce(S.relaxed?'Timers off.':'Timers on from the next timed round.');
 };
+$('mus').onclick=()=>{SND.setMusic(!SND.music);hud();announce(SND.music?'Music on.':'Music off.')};
+$('snd').onclick=()=>{SND.setSfx(!SND.sfx);hud();announce(SND.sfx?'Sound effects on.':'Sound effects off.')};
 let rstT;
 $('rst').onclick=()=>{
   const b=$('rst');
@@ -180,7 +270,7 @@ const INTROS=[
  ['Lessons learned','The incident is closed. Choose how to stop it from happening again, then see how your shift ended.']
 ];
 function levelIntro(i){
-  leave();S.level=i;hud();top();save(['intro',i]);
+  leave();S.level=i;hud();top();save(['intro',i]);sfx('level');
   const timed=i===2&&!S.relaxed;
   app.innerHTML=`<div class="intro"><div class="lvno" aria-hidden="true">0${i+1}</div><h2 class="level-title">Level ${i+1}: ${INTROS[i][0]}</h2><p class="lead">${INTROS[i][1]}${timed?` Each round has a ${TIME}-second countdown that starts once the options are on screen.`:''}</p>
   <div class="row"><button class="btn" id="go" type="button">Begin level ${i+1}</button>${timed?'<button class="btn alt" id="notimer" type="button">Turn off timers</button>':''}</div>
@@ -233,8 +323,8 @@ function huntEmail(){
       if(el.dataset.f){
         if(el.dataset.f==='link')show();
         const f=el.dataset.f;app.querySelectorAll(`[data-f="${f}"]`).forEach(x=>{x.classList.add('hit');x.setAttribute('aria-pressed','true')});
-        if(!found.has(f)){found.add(f);addPts(10);$('flist').insertAdjacentHTML('beforeend',`<li><b>Found (+10 points).</b> ${FLAGS[f]}</li>`);last('Found: '+FSHORT[f]+'.')}
-      }else{el.classList.add('miss');el.setAttribute('aria-pressed','true');wrong++;addPts(-5);$('flist').insertAdjacentHTML('beforeend',`<li class="muted">Not a red flag (−5 points): ${DECOYS[el.dataset.d]}</li>`);last('Not a red flag (−5 points).')}
+        if(!found.has(f)){found.add(f);addPts(10);sfx('coin');$('flist').insertAdjacentHTML('beforeend',`<li><b>Found (+10 points).</b> ${FLAGS[f]}</li>`);last('Found: '+FSHORT[f]+'.')}
+      }else{el.classList.add('miss');el.setAttribute('aria-pressed','true');wrong++;addPts(-5);sfx('bad');$('flist').insertAdjacentHTML('beforeend',`<li class="muted">Not a red flag (−5 points): ${DECOYS[el.dataset.d]}</li>`);last('Not a red flag (−5 points).')}
       $('fc').textContent=$('hbc').textContent=found.size;$('wc').textContent=wrong;
       if(found.size===6){$('done').textContent='All found: continue';$('done').classList.remove('alt')}
     };
@@ -278,7 +368,7 @@ function sortInbox(){
     const lead=ok?'Correct (+10 points).':'Not quite (−5 points, −4 health).';
     box.insertAdjacentHTML('beforeend',`<div class="why"><span class="${ok?'right':'wrong'}">${lead}</span> ${sz(m.w)}</div>`);
     box.classList.add(ok?'good':'badr');announce(lead+' '+m.w);
-    done++;if(ok){right++;addPts(10)}else addPts(-5,-4);
+    done++;if(ok){right++;addPts(10);sfx('good')}else{addPts(-5,-4);sfx('bad')}
     if(done===INBOX.length){$('next').disabled=false;$('sum').textContent=`${right} of 5 correct`;
       S.log.push({lv:1,q:'Sort the inbox into phishing and legit',a:`${right} of 5 correct`,v:right===5?'best':right>=3?'ok':'bad'});
       if(right===5)award('sorter');}
@@ -321,8 +411,8 @@ function scene(sc,next){
     if(i<0){
       const worstP=Math.min(...sc.o.map(x=>x[2])),worstH=Math.min(...sc.o.map(x=>x[3]));
       o=['(No decision: time ran out)','bad',worstP,worstH,'Time ran out before you chose. In a live incident, hesitation hands the attacker more time, so it counts as the worst choice. The incident response plan exists so you can act fast.',sc.o[bi][5]];head='Time\'s up';
-      const c=$('clk');if(c){c.textContent='Time\'s up';c.classList.add('low')}
-    }else{o=sc.o[i];btns[i].classList.add(o[1]);head={best:'Best choice',ok:'Partly right',bad:'Risky choice'}[o[1]]}
+      const c=$('clk');if(c){c.textContent='Time\'s up';c.classList.add('low')}sfx('timeup');
+    }else{o=sc.o[i];btns[i].classList.add(o[1]);head={best:'Best choice',ok:'Partly right',bad:'Risky choice'}[o[1]];sfx({best:'good',ok:'ok',bad:'bad'}[o[1]])}
     if(o[1]!=='best')btns[bi].classList.add('best');
     addPts(o[2],o[3]);
     if(o[1]!=='best'&&sc.flag)sc.flag.forEach(f=>S.flawless[f]=false);
@@ -348,9 +438,9 @@ function scene(sc,next){
   if(timed){
     const startTimer=()=>{
       if(answered||S.relaxed||!$('tbar'))return;
-      let left=sc.time*10;const tot=left;let said10=false,said5=false;
+      let left=sc.time*10;const tot=left;let lastS=sc.time;let said10=false,said5=false;
       timerId=setInterval(()=>{left--;const bar=$('tbar'),c=$('clk');if(!bar||!c){stopTimer();return}
-        bar.style.width=(left/tot*100)+'%';const s=Math.ceil(left/10);c.innerHTML='<b>'+s+'</b> seconds to decide';
+        bar.style.width=(left/tot*100)+'%';const s=Math.ceil(left/10);if(s!==lastS){lastS=s;if(s<=5&&s>0)sfx('tick')}c.innerHTML='<b>'+s+'</b> seconds to decide';
         if(s<=10&&!said10){said10=true;announce('10 seconds left.')}
         if(s<=5&&!said5){said5=true;c.classList.add('low');announce('5 seconds left.')}
         if(left<=0)choose(-1)},100);
@@ -509,7 +599,7 @@ function end(){
   if(S.flawless.ethics)award('compass');
   const RANKS=['Human Firewall','Security Champion','Cautious Clicker','Phish Bait'];
   let ri=pct>=85?0:pct>=65?1:pct>=40?2:3;const dropped=S.hp<=30&&ri<3;if(dropped)ri++;
-  const rank=RANKS[ri];
+  const rank=RANKS[ri];sfx(ri<=1?'win':'lose');
   const msg={'Human Firewall':'You stopped the attack, contained the damage and did the right thing every time it mattered.','Security Champion':'Strong instincts. A few choices let the attacker linger or put data at risk.','Cautious Clicker':'You spotted some danger, but several decisions made the breach worse.','Phish Bait':'The attacker had a good day. Play again and read the feedback closely.'}[rank];
   const vt={best:'<span class="right">Best</span>',ok:'<span class="partly">Partly right</span>',bad:'<span class="wrong">Risky</span>'};
   const weak=S.log.filter(l=>l.best&&l.v!=='best').sort((a,b)=>(a.v==='bad'?0:1)-(b.v==='bad'?0:1)).slice(0,3);
