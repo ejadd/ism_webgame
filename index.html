@@ -8,10 +8,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400;500;600;700&family=Doto:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>/* hold the title wordmark until its pixel font is ready, so it never flashes in a fallback face */
+{const d=document.documentElement,go=()=>d.classList.remove('fl');d.classList.add('fl');document.fonts?.load('700 1em "Pixelify Sans"').then(go,go);setTimeout(go,1500)}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
-<header>
+<body class="titled">
+<section class="title" id="title" aria-labelledby="ttl">
+  <div class="tbox">
+    <h1 class="tname" id="ttl">The Human<br>Firewall</h1>
+    <p class="ttag">Spot the phish. Raise the alarm. Contain the breach.</p>
+    <button class="tgo" id="tgo" type="button">Press start</button>
+    <button class="tmute" id="tmute" type="button">Play without sound</button>
+    <p class="tfoot">5 levels &middot; about 10 minutes</p>
+    <p class="tco" id="tco">Your shift at Kapas Freight Sdn Bhd</p>
+  </div>
+</section>
+<header inert>
   <div class="hud">
     <div class="brand">The Human Firewall<small>Kapas Freight Sdn Bhd</small></div>
     <div class="stat"><span>Score</span><b id="sScore">0</b></div>
@@ -26,7 +38,7 @@
   </div>
   <nav aria-label="Progress"><ol class="steps" id="steps"></ol></nav>
 </header>
-<main id="app"></main>
+<main id="app" inert></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="sr" aria-live="polite"></div>
 
@@ -183,12 +195,11 @@ const SND=(()=>{
   const keep=(k,v)=>{try{localStorage.setItem(k,v?'on':'off')}catch(e){}};
   function setMusic(v){musicOn=v;keep('hf-music',v);if(v)startMusic();else stopMusic()}
   function setSfx(v){sfxOn=v;keep('hf-sfx',v);if(v)fx('blip')}
-  // browsers only allow audio after a user gesture, so the music starts on the first click or key press
-  const first=()=>{removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);startMusic()};
-  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+  // browsers only allow audio after a user gesture, so the title screen's button starts it
+  function begin(){if(init()){ctx.resume();startMusic()}}
   // a short blip on every main button
   document.addEventListener('click',e=>{if(e.target.closest('.btn,.hbtn:not(#snd):not(#mus)'))fx('blip')});
-  return {fx,setMusic,setSfx,get music(){return musicOn},get sfx(){return sfxOn}};
+  return {fx,begin,setMusic,setSfx,get music(){return musicOn},get sfx(){return sfxOn}};
 })();
 const sfx=n=>SND.fx(n);
 // pixel icons for the header toggles, drawn on a 10x10 grid (each cell is 2px)
@@ -638,6 +649,23 @@ function end(){
   const again=()=>{reset();hud();start()};$('again').onclick=again;$('again2').onclick=again;
   enter('h1');
 }
+
+// ---------- title screen: the click that unlocks audio ----------
+$('tco').insertAdjacentHTML('afterbegin',kapasMark(26));
+function play(withSound){
+  const t=$('title');if(t.classList.contains('out'))return; // ignore a second click or Enter during the wipe
+  t.classList.add('out');t.inert=true;
+  if(!withSound){SND.setMusic(false);SND.setSfx(false)}
+  else{if(!SND.music)SND.setMusic(true);if(!SND.sfx)SND.setSfx(true);SND.begin();sfx('coin')}
+  hud();
+  announce(withSound?'Sound on. Music and sound effects can be switched off in the header.':'Sound off. Music and sound effects can be switched on in the header.');
+  document.querySelector('header').inert=false;app.inert=false;document.body.classList.remove('titled');
+  setTimeout(()=>{t.hidden=true;enter('h1')},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420);
+}
+$('tgo').onclick=()=>play(true);$('tmute').onclick=()=>play(false);
+
+// arcade habit: Enter starts the game from the title screen
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('title').hidden&&!e.target.closest('button'))play(true)});
 
 hud();start();
 }
