@@ -25,7 +25,7 @@
 </section>
 <header inert>
   <div class="hud">
-    <div class="brand">The Human Firewall<small>Kapas Freight Sdn Bhd</small></div>
+    <button class="brand" id="home" type="button" title="Back to the title screen" aria-label="The Human Firewall, back to the title screen">The Human Firewall<small>Kapas Freight Sdn Bhd</small></button>
     <div class="stat"><span>Score</span><b id="sScore">0</b></div>
     <div class="stat hp"><span>Security health</span><b id="sHp">100%</b><div class="meter" aria-hidden="true"><i id="hpBar"></i></div></div>
     <div class="stat"><span>Badges</span><b id="sBadge">0 / 7</b></div>
@@ -199,7 +199,7 @@ const SND=(()=>{
   function begin(){if(init()){ctx.resume();startMusic()}}
   // a short blip on every main button
   document.addEventListener('click',e=>{if(e.target.closest('.btn,.hbtn:not(#snd):not(#mus)'))fx('blip')});
-  return {fx,begin,setMusic,setSfx,get music(){return musicOn},get sfx(){return sfxOn}};
+  return {fx,begin,pause:stopMusic,setMusic,setSfx,get music(){return musicOn},get sfx(){return sfxOn}};
 })();
 const sfx=n=>SND.fx(n);
 // pixel icons for the header toggles, drawn on a 10x10 grid (each cell is 2px)
@@ -652,6 +652,7 @@ function end(){
 
 // ---------- title screen: the click that unlocks audio ----------
 $('tco').insertAdjacentHTML('afterbegin',kapasMark(26));
+let titleT;
 function play(withSound){
   const t=$('title');if(t.classList.contains('out'))return; // ignore a second click or Enter during the wipe
   t.classList.add('out');t.inert=true;
@@ -660,9 +661,17 @@ function play(withSound){
   hud();
   announce(withSound?'Sound on. Music and sound effects can be switched off in the header.':'Sound off. Music and sound effects can be switched on in the header.');
   document.querySelector('header').inert=false;app.inert=false;document.body.classList.remove('titled');
-  setTimeout(()=>{t.hidden=true;enter('h1')},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420);
+  titleT=setTimeout(()=>{t.hidden=true;enter('h1')},matchMedia('(prefers-reduced-motion: reduce)').matches?0:420);
 }
 $('tgo').onclick=()=>play(true);$('tmute').onclick=()=>play(false);
+// the header logo goes back to the title screen; a shift in progress stays saved and can be continued
+function showTitle(){
+  clearTimeout(titleT);SND.pause();start();
+  const t=$('title');t.classList.remove('out');t.hidden=false;t.inert=false;
+  document.querySelector('header').inert=true;app.inert=true;document.body.classList.add('titled');
+  $('ttl').tabIndex=-1;$('ttl').focus({preventScroll:true});
+}
+$('home').onclick=showTitle;
 
 // arcade habit: Enter starts the game from the title screen
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('title').hidden&&!e.target.closest('button'))play(true)});

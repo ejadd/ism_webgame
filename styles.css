@@ -53,7 +53,9 @@ header{position:sticky;top:0;z-index:5}
 .hud{color:var(--led-ink);display:flex;flex-wrap:wrap;align-items:stretch;min-height:84px;border-bottom:var(--px) solid #000;
   background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(255,255,255,.035) 2px 3px),var(--led)}
 header .hud :focus-visible{outline-color:var(--led-amber)}
-.brand{display:flex;flex-direction:column;justify-content:center;padding:12px clamp(16px,3vw,40px);margin-right:auto;font:700 22px/1.1 var(--head)}
+.brand{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:12px clamp(16px,3vw,40px);margin-right:auto;font:700 22px/1.1 var(--head);background:none;border:0;color:inherit}
+.brand:hover{color:var(--led-amber)}
+.brand:focus-visible{outline-color:var(--led-amber);outline-offset:-6px}
 .brand small{font:400 13px/1.2 var(--body);color:var(--led-label);margin-top:4px}
 .stat{border-left:2px solid var(--led-line);padding:12px clamp(14px,1.8vw,26px);min-width:118px;display:flex;flex-direction:column;justify-content:center}
 .stat span{font:500 12px/1.2 var(--head);letter-spacing:.1em;text-transform:uppercase;color:var(--led-label)}
